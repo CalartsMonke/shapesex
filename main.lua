@@ -18,12 +18,7 @@ function love.keypressed(key)
 
     if key == "space" then
     local point = {}
-    world:add(point, sex.newPolygonShape(
-    {16, 10,
-     32, 32,
-     0, 32},
-    32, 32
-    ), love.mouse.getX(), love.mouse.getY())
+    world:add(point, sex.newCircleShape(0, 0, 32), love.mouse.getX(), love.mouse.getY())
         table.insert(points, point)
     end
 

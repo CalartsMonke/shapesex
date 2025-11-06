@@ -2,6 +2,79 @@ local sex = {}
 local debugChart = require 'debugchart'
 
 
+local function getBoundingBoxWorldRect(body)
+ local x, y, w, h
+            local points = body.shape.verticies
+            --Fucking backasswards way of doing this instead of using vectors but whatevers
+            --its my collision system
+            local xtable = {}
+            local ytable = {}
+
+            --Seperate points into x and y tables
+            for i=1, #points do
+                local currentPoint = points[i]
+                local newPoint 
+                if i%2 ~= 0 then
+                    newPoint = currentPoint
+                    table.insert(xtable, newPoint)
+                else
+                    newPoint = currentPoint
+                    table.insert(ytable, newPoint)
+                end
+                
+            end
+
+            --FIND X of the BOX
+            local smallestX = xtable[1]
+            for i=1, #xtable do
+                if xtable[i] < smallestX then
+                    smallestX = xtable[i]
+                end 
+            end
+            x = smallestX
+
+            --Do the same but for ytable
+            local smallestY = ytable[1]
+            for i=1, #ytable do
+                if ytable[i] < smallestY then
+                    smallestY = ytable[i]
+                end 
+            end
+            y = smallestY
+
+            --Now we move onto width and find the biggest X
+            local biggestX = xtable[1]
+            for i=1, #xtable do
+                if xtable[i] > biggestX then
+                    biggestX = xtable[i]
+                end 
+            end
+            w = biggestX - x
+
+            --And lastly get the biggest Y for height
+            local biggestY = ytable[1]
+            for i=1, #ytable do
+                if ytable[i] > biggestY then
+                    biggestY = ytable[i]
+                end 
+            end
+            h = biggestY - y
+
+            return x + body.x, y + body.y, w, h
+end
+
+local function getBoundingBoxWorldCirc(body)
+    local x, y, w, h
+    local sx, sy = body.shape.x, body.shape.y
+    local sr = body.shape.r
+
+    x = sx - sr
+    y = sy - sr
+    w = sx + sr * 2
+    h = sy + sr * 2
+    return x + body.x, y + body.y, w, h
+end
+
 function sex.newQuadTree(capacity, boundary)
     local tree = {}
     tree.gen = 1
@@ -362,72 +435,34 @@ function sex.newWorld(width, height)
         end
 
         function body:getBoundingBoxWorld()
-            local x, y, w, h
-            local points = self.shape.verticies
-            --Fucking backasswards way of doing this instead of using vectors but whatevers
-            --its my collision system
-            local xtable = {}
-            local ytable = {}
 
-            --Seperate points into x and y tables
-            for i=1, #points do
-                local currentPoint = points[i]
-                local newPoint 
-                if i%2 ~= 0 then
-                    newPoint = currentPoint
-                    table.insert(xtable, newPoint)
-                else
-                    newPoint = currentPoint
-                    table.insert(ytable, newPoint)
-                end
-                
+            if self.shape.type == "poly" or self.shape.type ==  "rect" then
+                return getBoundingBoxWorldRect(self)
+            end
+            if self.shape.type == "circ" then
+                return getBoundingBoxWorldCirc(self)
             end
 
-            --FIND X of the BOX
-            local smallestX = xtable[1]
-            for i=1, #xtable do
-                if xtable[i] < smallestX then
-                    smallestX = xtable[i]
-                end 
-            end
-            x = smallestX
 
-            --Do the same but for ytable
-            local smallestY = ytable[1]
-            for i=1, #ytable do
-                if ytable[i] < smallestY then
-                    smallestY = ytable[i]
-                end 
-            end
-            y = smallestY
 
-            --Now we move onto width and find the biggest X
-            local biggestX = xtable[1]
-            for i=1, #xtable do
-                if xtable[i] > biggestX then
-                    biggestX = xtable[i]
-                end 
-            end
-            w = biggestX - x
-
-            --And lastly get the biggest Y for height
-            local biggestY = ytable[1]
-            for i=1, #ytable do
-                if ytable[i] > biggestY then
-                    biggestY = ytable[i]
-                end 
-            end
-            h = biggestY - y
-
-            return x + self.x, y + self.y, w, h
+           
         end
 
         function body:draw()
-            love.graphics.polygon('line', self:getPointsWorld())
+            if self.shape.type == 'rect' or self.shape.type == 'poly' then
+                love.graphics.polygon('line', self:getPointsWorld())
+            end
+            if self.shape.type == "circ" then
+                print(self.shape.x)
+                print(self.shape.y)
+                print(self.shape.r)
+                love.graphics.circle('line', self.shape.x + self.x, self.shape.y + self.y, self.shape.r)
+            end
             love.graphics.setColor(1, 0, 0)
             love.graphics.circle('fill', self.x, self.y, 2)
             love.graphics.setColor(0, 1, 0)
             local x, y, w, h = self:getBoundingBoxWorld()
+            print(x, y, w, h)
             love.graphics.rectangle('line', x, y, w, h)
             love.graphics.setColor(1, 1, 1)
         end
